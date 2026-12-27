@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+.stop_authority/
+.glasses_stop/
+.glasses_stop_demo/
+*.jsonl
+!examples/notional-session.jsonl
+.DS_Store

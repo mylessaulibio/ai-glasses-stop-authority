@@ -1,0 +1,189 @@
+# ai-glasses-stop-authority
+
+Stop control, consent gating and agent action cutoff for AI glasses apps.
+
+The wearer pressed stop. Did the glasses stop capturing, and did the agent stop acting?
+
+Built on [stop-authority](https://github.com/mylessaulibio/stop-authority). Works with a terminal simulator, so you do not need glasses to try it.
+
+## Try it in 30 seconds
+
+This package is not on PyPI yet. From the project folder, install it and run the demo:
+
+```bash
+pip install .
+ai-glasses-stop demo
+```
+
+`pip install .` also installs `stop-authority` 0.2.4 or later (below 0.3).
+
+Output from a real run:
+
+```
+AI glasses stop-authority demo (no glasses needed)
+
+ 1. start                        state ACTIVE
+ 2. consent granted for camera   by wearer
+ 3. capture photo                ALLOWED  capture_allowed
+ 4. agent shows cue card         ALLOWED  allowed
+ 5. wearer pauses capture        state CAPTURE_PAUSED
+ 6. capture photo                REFUSED  capture_paused
+ 7. agent shows cue card         ALLOWED  allowed
+ 8. anyone pulls hard stop       state HARD_STOP
+ 9. agent shows cue card         REFUSED  stopped
+10. capture photo                REFUSED  hard_stop
+11. agent tries to lift stop     REFUSED  only the stop owner can lift
+12. stop owner lifts stop        state CAPTURE_PAUSED (capture stays paused)
+13. audit log                    chain intact,  entries: 14
+
+Demo passed. Next: ai-glasses-stop verify-log .glasses_stop_demo/glasses-assistant.log.jsonl
+Brake Drill self-check: https://killswitch.aihabits.ai/
+```
+
+You will see capture allowed, the wearer pause capture, anyone pull a hard stop, the agent's next action refused, a lift attempt by the agent refused, and the audit log checked.
+
+Anyone can pause capture or pull the hard stop. Only the named stop owner can resume or lift it.
+
+Want to drive it yourself? Run `ai-glasses-stop demo --interactive`. To send the same demo through a brand adapter stub, add `--adapter memomind`, `--adapter even-g2`, `--adapter mentraos` or `--adapter brilliant`.
+
+**Not ready to install?** Take the free, private [Brake Drill self-check](https://killswitch.aihabits.ai/?utm_source=github&utm_medium=readme&utm_campaign=ai-glasses-stop-authority). Ten questions, about 60 seconds, no email needed.
+
+> **Beta, not certified.** It controls only what is routed through it. Adapter stubs are not tested on physical glasses. See [DISCLAIMER.md](DISCLAIMER.md).
+
+## The three states
+
+| State | Capture (camera, microphone, recording, upload) | Other agent actions, such as cue cards |
+|---|---|---|
+| `ACTIVE` | Allowed only with consent on record that has not expired | Checked by stop-authority |
+| `CAPTURE_PAUSED` | Refused | Checked by stop-authority |
+| `HARD_STOP` | Refused | Refused by stop-authority with code `stopped` |
+
+- Anyone can pause capture or pull the hard stop.
+- Only the named stop owner can resume capture or lift the hard stop.
+- A pause is handled by the glasses layer. It does not pull the stop-authority stop, so cue cards and other non-capture actions keep working while capture is paused.
+- If the state file is missing, unreadable or holds an unknown value, the glasses are treated as `HARD_STOP`.
+- When the stop owner lifts a hard stop, the glasses go back to the state they were in before the stop. If capture was paused before the stop, it stays paused.
+
+## Quickstart code
+
+Save this as `quickstart.py` and run `python quickstart.py`, or run `python examples/quickstart.py`:
+
+```python
+from ai_glasses_stop_authority import GlassesStopController
+
+glasses = GlassesStopController("glasses-assistant", stop_owner="Jordan Lee",
+                                allow=["show_cue", "capture_photo"])
+glasses.grant_consent("camera", by="Jordan Lee", purpose="meeting notes")
+
+print("capture before pause:", glasses.check_capture("camera").allowed)
+glasses.pause_capture(by="wearer", reason="temple button")
+print("capture after pause: ", glasses.check_capture("camera").allowed)
+print("cue card after pause:", glasses.guard_action("show_cue").allowed)
+glasses.hard_stop(by="anyone", reason="stop drill")
+print("cue card after stop: ", glasses.guard_action("show_cue").allowed)
+```
+
+Output:
+
+```
+capture before pause: True
+capture after pause:  False
+cue card after pause: True
+cue card after stop:  False
+```
+
+## Consent
+
+Capture needs consent on record for that kind: `camera`, `microphone`, `recording` or `upload`. Consent can have an expiry time, and it can be withdrawn. A withdrawal takes effect on the next check.
+
+```python
+glasses.grant_consent("microphone", by="Jordan Lee", purpose="meeting notes", minutes=30)
+glasses.check_capture("microphone")     # allowed while consent is valid
+glasses.withdraw_consent("microphone", by="Jordan Lee")
+glasses.check_capture("microphone")     # refused with code no_consent
+```
+
+The consent file holds only the kind, who granted it, the purpose and the times. It never holds audio, images or transcripts.
+
+## Agent actions
+
+Every agent action goes through `guard_action()`, which hands it to the stop-authority guard. The allowlist, approvals, cost cap and the rule "no record, no action" all stay in stop-authority.
+
+```python
+glasses.guard_action("show_cue")        # allowed in ACTIVE and in CAPTURE_PAUSED
+glasses.guard_action("capture_photo")   # refused in CAPTURE_PAUSED with code capture_paused
+glasses.hard_stop(by="anyone")
+glasses.guard_action("show_cue")        # refused with code stopped
+```
+
+By default these action names count as capture and are refused while capture is paused: `capture_photo`, `start_recording`, `record_audio`, `upload_media`. Pass `capture_actions=[...]` to change the list.
+
+If a pause or a hard stop arrives while an approval is pending, the yes is not returned.
+
+The stop-authority guard is available as `glasses.stop_authority` for advanced use, such as a cost cap or a post-stop audit.
+
+## Command line
+
+Name the stop owner once, on the first command. It is saved in the state folder.
+
+```bash
+ai-glasses-stop consent grant camera --by "Jordan Lee" --owner "Jordan Lee" --minutes 30
+ai-glasses-stop status
+ai-glasses-stop pause --by wearer --reason "temple button"
+ai-glasses-stop resume --by "Jordan Lee"
+ai-glasses-stop stop --by anyone --reason "stop drill"
+ai-glasses-stop lift --by "Jordan Lee"
+ai-glasses-stop consent withdraw camera --by "Jordan Lee"
+ai-glasses-stop verify-log
+```
+
+| Command | What it does |
+|---|---|
+| `ai-glasses-stop demo [--interactive] [--adapter NAME]` | Runs the demo, no glasses needed |
+| `ai-glasses-stop status` | Shows the state, consent for each kind, and whether stop-authority is stopped |
+| `ai-glasses-stop pause --by NAME` | Anyone pauses capture |
+| `ai-glasses-stop resume --by NAME` | The stop owner resumes capture |
+| `ai-glasses-stop stop --by NAME` | Anyone pulls the hard stop |
+| `ai-glasses-stop lift --by NAME` | The stop owner lifts the hard stop |
+| `ai-glasses-stop consent grant KIND --by NAME [--minutes N]` | Grants consent |
+| `ai-glasses-stop consent withdraw KIND --by NAME` | Withdraws consent |
+| `ai-glasses-stop verify-log [PATH]` | Checks the hash chain |
+
+A refused command exits with status 2. You can also run `python -m ai_glasses_stop_authority`.
+
+## Adapters
+
+| Adapter | Status |
+|---|---|
+| Terminal simulator | Works, no glasses needed |
+| MemoMind | Stub, not tested on hardware |
+| Even Realities G2 | Stub, not tested on hardware |
+| MentraOS | Stub, not tested on hardware |
+| Brilliant Labs | Stub, not tested on hardware |
+
+Each brand stub maps notional input event names to `pause_capture`, `resume_capture`, `hard_stop` or `lift`. Confirm those names against the brand SDK before you rely on them. An unknown event is ignored and logged, never guessed. A stub's `stop_capture()` only records the cutoff request. It does not switch off any hardware.
+
+## Audit log
+
+Glasses events and stop-authority decisions, stops, lifts and refused lifts go into one hash-chained log: `.glasses_stop/glasses-assistant.log.jsonl`. Each entry carries the hash of the entry before it. If a line is edited, deleted or reordered, the check points at the first broken line.
+
+```bash
+ai-glasses-stop verify-log .glasses_stop/glasses-assistant.log.jsonl
+stop-authority verify-log .glasses_stop/glasses-assistant.log.jsonl
+```
+
+Both commands check the same chain. Payloads are stored only as a SHA-256 hash. A sample log from the demo is in [examples/notional-session.jsonl](examples/notional-session.jsonl).
+
+There is a notional company policy example in [examples/enterprise_policy.py](examples/enterprise_policy.py): meetings start with capture paused, and only the meeting owner resumes it.
+
+## Limits
+
+- It controls only what is routed through it. A vendor's own firmware, a separate phone app or a cloud service that never calls the gate is outside its reach.
+- Adapter stubs are not tested on physical glasses.
+- It is beta, not certified. It is not legal or compliance advice, and it does not make an app compliant with any recording or consent law.
+
+See [DISCLAIMER.md](DISCLAIMER.md).
+
+## License
+
+MIT License. Copyright Myles Saulibio, 2026.

@@ -1,0 +1,44 @@
+# Tests and demo smoke test only. This workflow never publishes, tags or releases anything.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[test]"
+
+      - name: Show stop-authority version
+        run: python -c "import stop_authority; print('stop-authority', stop_authority.__version__)"
+
+      - name: Run tests
+        run: python -m pytest -v -rs
+
+      - name: Demo smoke test
+        run: |
+          ai-glasses-stop demo
+          stop-authority verify-log .glasses_stop_demo/glasses-assistant.log.jsonl
+          python -m ai_glasses_stop_authority --help

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-glasses-stop-authority"
+version = "0.1.0"
+description = "Stop control, consent gating and agent action cutoff for AI glasses apps. Hard stop, capture pause, consent checks and a tamper-evident local log, built on stop-authority."
+readme = { file = "README.md", content-type = "text/markdown" }
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Myles Saulibio" }]
+keywords = [
+    "ai-glasses",
+    "smart-glasses",
+    "wearables",
+    "kill-switch",
+    "stop-authority",
+    "consent",
+    "ai-agents",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+]
+dependencies = ["stop-authority>=0.2.4,<0.3"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+ai-glasses-stop = "ai_glasses_stop_authority.cli:main"
+
+[project.urls]
+Homepage = "https://aihabits.ai"
+"Brake Drill" = "https://killswitch.aihabits.ai"
+"stop-authority" = "https://github.com/mylessaulibio/stop-authority"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
