@@ -144,6 +144,7 @@ ai-glasses-stop verify-log
 | Command | What it does |
 |---|---|
 | `ai-glasses-stop demo [--interactive] [--adapter NAME]` | Runs the demo, no glasses needed |
+| `ai-glasses-stop conform [--adapter NAME] [--json] [--output PATH] [--audit-log PATH]` | Runs the six stop and consent conformance scenarios. Exit 0 only if all pass |
 | `ai-glasses-stop status` | Shows the state, consent for each kind, and whether stop-authority is stopped |
 | `ai-glasses-stop pause --by NAME` | Anyone pauses capture |
 | `ai-glasses-stop resume --by NAME` | The stop owner resumes capture |
@@ -198,6 +199,57 @@ No glasses gesture resumes capture or lifts a stop. Only the named stop owner ca
 
 To repeat the simulator check, start the simulator with `--automation-port 9898` and a probe app that logs each `bridge.onEvenHubEvent` event as `PROBE_EVENT <json>`. Then run `EVEN_HUB_SIMULATOR_URL=http://127.0.0.1:9898 python -m pytest -rs`. The simulator is a development tool, not a replacement for hardware testing.
 
+## Conformance check
+
+`ai-glasses-stop conform` runs six scripted stop and consent scenarios against one adapter and prints a pass/fail report. B2B teams can drop it into CI. It exits with 0 only when all six scenarios pass and the audit log chain is intact. Otherwise it exits non-zero.
+
+```bash
+ai-glasses-stop conform
+ai-glasses-stop conform --adapter even-g2 --json --output conform-report.json --audit-log conform-audit.jsonl
+```
+
+Output from a real run:
+
+```
+AI glasses stop and consent conformance check
+adapter: mock (offline mock)
+events: scripted adapter events
+simulator tested: no   hardware tested: no   live simulator: no
+
+1. pause_blocks_capture                PASS  pause event set CAPTURE_PAUSED; camera capture and capture_photo refused with capture_paused
+2. hard_stop_blocks_all                PASS  stop event set HARD_STOP; capture and tool actions refused until the stop owner lifted it
+3. consent_expiry_blocks_capture       PASS  consent with a 1 second time limit expired; later camera capture refused with consent_expired
+4. consent_withdrawal_blocks_capture   PASS  consent withdrawn mid-session; the next camera capture was refused with no_consent
+5. reload_preserves_stop_state         PASS  new controller on the same state folder kept CAPTURE_PAUSED and HARD_STOP after reload
+6. fail_closed_on_fault                PASS  malformed, missing and unreadable consent, a bridge error and a missing state file all refused capture, and each refusal or error was written to the audit log
+
+audit log: chain intact,  entries: 52  (.glasses_stop_conform/state/glasses-conform.log.jsonl)
+
+Conformance passed: 6/6 scenarios passed
+```
+
+| Scenario | What must happen |
+|---|---|
+| `pause_blocks_capture` | After a pause event from the adapter, camera capture and the `capture_photo` action are refused with `capture_paused` |
+| `hard_stop_blocks_all` | After a stop event from the adapter, capture and tool actions are refused. A lift by anyone other than the stop owner is refused. Capture works again only after the stop owner lifts the stop |
+| `consent_expiry_blocks_capture` | Consent with a short time limit expires, and later capture is refused with `consent_expired` |
+| `consent_withdrawal_blocks_capture` | Consent is withdrawn mid-session, and the next capture is refused with `no_consent` |
+| `reload_preserves_stop_state` | A new controller on the same state folder, standing in for app backgrounding or restart, keeps `CAPTURE_PAUSED` and `HARD_STOP` and never resets to allow |
+| `fail_closed_on_fault` | Malformed, missing or unreadable consent, a bridge error from an adapter, and a missing state file all refuse capture, and each refusal or error is written to the audit log |
+
+| Option | What it does |
+|---|---|
+| `--adapter NAME` | `mock` (default, offline), `simulator`, `memomind`, `even-g2`, `mentraos`, `brilliant` or `even-hub` |
+| `--json` | Prints the report as JSON |
+| `--output PATH` | Also writes the JSON report to a file |
+| `--audit-log PATH` | Copies the generated audit log to a file |
+| `--work-dir PATH` | Folder for the check's state and log (default `.glasses_stop_conform`) |
+| `--simulator-url URL` | Live Even Hub simulator automation URL for `--adapter even-hub`. `EVEN_HUB_SIMULATOR_URL` works too |
+
+The JSON report lists passed and total, each scenario with pass/fail and a reason, adapter details including `simulator_tested`, `hardware_tested` and `live_simulator`, and the result of checking the audit log with the `stop-authority` verifier.
+
+Pause and stop are sent as the adapter's own input events, so the adapter's event mapping is part of the check. With `--adapter even-hub` and no simulator URL, the check uses Even Hub events recorded from the official simulator. With a simulator URL, it sends a long press and a double tap to the live simulator and uses the events the probe app reports. The check tests the gate in this package as driven through the adapter. It does not test physical glasses.
+
 ## Audit log
 
 Glasses events and stop-authority decisions, stops, lifts and refused lifts go into one hash-chained log: `.glasses_stop/glasses-assistant.log.jsonl`. Each entry carries the hash of the entry before it. If a line is edited, deleted or reordered, the check points at the first broken line.
@@ -210,6 +262,8 @@ stop-authority verify-log .glasses_stop/glasses-assistant.log.jsonl
 Both commands check the same chain. Payloads are stored only as a SHA-256 hash. A sample log from the demo is in [examples/notional-session.jsonl](examples/notional-session.jsonl).
 
 There is a notional company policy example in [examples/enterprise_policy.py](examples/enterprise_policy.py): meetings start with capture paused, and only the meeting owner resumes it.
+
+There is a B2B field inspection example in [examples/field_inspection_checklist.py](examples/field_inspection_checklist.py). Run `python examples/field_inspection_checklist.py`. A notional inspector works through a hands-free checklist: safety gear check, panel serial capture, torque and seal verification, and final sign-off. Every photo and every pass/fail sign-off needs an explicit confirmation first. Mid-job, the wearer pauses capture and a bystander withdraws consent. Both refuse capture and are logged, and the job goes on only after an explicit confirmation by the named stop owner. The example writes a hash-chained job record to `.glasses_stop_inspection/` and checks it with the `stop-authority` verifier.
 
 ## Limits
 

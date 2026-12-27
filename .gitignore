@@ -13,3 +13,5 @@ build/
 *.jsonl
 !examples/notional-session.jsonl
 .DS_Store
+.glasses_stop_conform/
+.glasses_stop_inspection/

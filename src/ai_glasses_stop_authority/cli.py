@@ -1,7 +1,8 @@
-"""Command line: ai-glasses-stop {demo,status,pause,resume,stop,lift,consent,verify-log}"""
+"""Command line: ai-glasses-stop {demo,conform,status,pause,resume,stop,lift,consent,verify-log}"""
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -47,6 +48,19 @@ def build_parser() -> argparse.ArgumentParser:
                    choices=["simulator", "memomind", "even-g2", "mentraos", "brilliant"],
                    help="feed the demo through an adapter stub")
     d.add_argument("--state-dir", default=None, help="folder for the demo files (default .glasses_stop_demo)")
+
+    cf = sub.add_parser("conform", help="run the stop and consent conformance check (exit 0 only if all pass)")
+    cf.add_argument("--adapter", default="mock",
+                    choices=["mock", "simulator", "memomind", "even-g2", "mentraos", "brilliant", "even-hub"],
+                    help="adapter to drive pause and stop events (default: mock, offline)")
+    cf.add_argument("--json", action="store_true", help="print the report as JSON")
+    cf.add_argument("--output", default=None, help="also write the JSON report to this file")
+    cf.add_argument("--audit-log", default=None, help="copy the generated audit log to this file")
+    cf.add_argument("--work-dir", default=None,
+                    help="folder for the check's state and log (default: .glasses_stop_conform)")
+    cf.add_argument("--simulator-url", default=None,
+                    help="live Even Hub simulator automation URL for --adapter even-hub "
+                         "(or set EVEN_HUB_SIMULATOR_URL)")
 
     s = sub.add_parser("status", help="show state, consent and whether stop-authority is stopped")
     _common(s)
@@ -97,6 +111,20 @@ def main(argv=None) -> int:
         if a.interactive:
             return run_interactive(a.state_dir)
         return run_demo(a.adapter, a.state_dir)
+
+    if a.cmd == "conform":
+        from .conformance import ConformError, format_report, run_conformance
+        try:
+            report = run_conformance(a.adapter, work_dir=a.work_dir or ".glasses_stop_conform",
+                                     audit_log=a.audit_log, simulator_url=a.simulator_url)
+        except ConformError as exc:
+            print(f"conform: {exc}", file=sys.stderr)
+            return 2
+        text = json.dumps(report, indent=2)
+        if a.output:
+            Path(a.output).write_text(text + "\n", encoding="utf-8")
+        print(text if a.json else format_report(report))
+        return 0 if report["all_passed"] else 1
 
     if a.cmd == "verify-log":
         if a.path:

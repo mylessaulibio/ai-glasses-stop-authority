@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (December 27, 2026)
+
+- New `ai-glasses-stop conform` conformance check. It runs six stop and consent scenarios: pause blocks capture, hard stop blocks all, consent expiry, consent withdrawal, reload keeps stop state, and fail closed on fault. Works with `mock`, the terminal simulator, the four brand stubs, or `even-hub`. Prints a pass/fail report with adapter details and the audit log check, and exits 0 only when all six pass and the chain is intact. Supports `--json`, `--output`, `--audit-log`, `--work-dir` and `--simulator-url` for a live Even Hub simulator.
+- New B2B field inspection checklist example, `examples/field_inspection_checklist.py`, with confirmation gates before photos and sign-offs, a wearer pause and a bystander consent withdrawal mid-job, and a hash-chained job record.
+
 ## 0.1.1 (December 27, 2026)
 
 - CI now tests Ubuntu, macOS and Windows on Python 3.10, 3.11 and 3.12, with `fail-fast: false`.

@@ -48,3 +48,9 @@ jobs:
           ai-glasses-stop demo
           stop-authority verify-log .glasses_stop_demo/glasses-assistant.log.jsonl
           python -m ai_glasses_stop_authority --help
+
+      - name: Conformance smoke test
+        run: ai-glasses-stop conform
+
+      - name: Field inspection example smoke test
+        run: python examples/field_inspection_checklist.py
