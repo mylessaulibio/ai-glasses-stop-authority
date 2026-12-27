@@ -1,5 +1,11 @@
 # ai-glasses-stop-authority
 
+[![PyPI version](https://img.shields.io/pypi/v/ai-glasses-stop-authority.svg)](https://pypi.org/project/ai-glasses-stop-authority/)
+[![CI](https://github.com/mylessaulibio/ai-glasses-stop-authority/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mylessaulibio/ai-glasses-stop-authority/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://pypi.org/project/ai-glasses-stop-authority/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mylessaulibio/ai-glasses-stop-authority/blob/main/LICENSE)
+[![GitHub release](https://img.shields.io/github/v/release/mylessaulibio/ai-glasses-stop-authority.svg)](https://github.com/mylessaulibio/ai-glasses-stop-authority/releases)
+
 Stop control, consent gating and agent action cutoff for AI glasses apps.
 
 The wearer pressed stop. Did the glasses stop capturing, and did the agent stop acting?
@@ -8,14 +14,12 @@ Built on [stop-authority](https://github.com/mylessaulibio/stop-authority). Work
 
 ## Try it in 30 seconds
 
-This package is not on PyPI yet. From the project folder, install it and run the demo:
-
 ```bash
-pip install .
+pip install ai-glasses-stop-authority
 ai-glasses-stop demo
 ```
 
-`pip install .` also installs `stop-authority` 0.2.4 or later (below 0.3).
+`pip install ai-glasses-stop-authority` also installs `stop-authority` 0.2.4 or later (below 0.3). The source is on [GitHub](https://github.com/mylessaulibio/ai-glasses-stop-authority).
 
 Output from a real run:
 

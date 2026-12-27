@@ -43,6 +43,8 @@ ai-glasses-stop = "ai_glasses_stop_authority.cli:main"
 [project.urls]
 Homepage = "https://aihabits.ai"
 "Brake Drill" = "https://killswitch.aihabits.ai"
+Repository = "https://github.com/mylessaulibio/ai-glasses-stop-authority"
+Issues = "https://github.com/mylessaulibio/ai-glasses-stop-authority/issues"
 "stop-authority" = "https://github.com/mylessaulibio/stop-authority"
 
 [tool.setuptools.packages.find]
