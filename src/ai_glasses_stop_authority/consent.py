@@ -25,7 +25,7 @@ class ConsentStore:
         if not self.path.exists():
             return {}, ""
         try:
-            data = json.loads(self.path.read_text())
+            data = json.loads(self.path.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
                 raise ValueError("consent file is not an object")
             return data, ""

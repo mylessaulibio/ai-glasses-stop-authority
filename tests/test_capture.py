@@ -28,7 +28,7 @@ def test_17_capture_refused_in_hard_stop(g):
 def test_18_unreadable_consent_file_refuses_capture(g):
     g.grant_consent("camera", by=OWNER)
     assert g.check_capture("camera").allowed
-    (g.state_dir / "consent.json").write_text("{not json")
+    (g.state_dir / "consent.json").write_text("{not json", encoding="utf-8")
     d = g.check_capture("camera")
     assert not d.allowed
     assert d.code == "no_consent"

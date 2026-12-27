@@ -52,7 +52,7 @@ Want to drive it yourself? Run `ai-glasses-stop demo --interactive`. To send the
 
 **Not ready to install?** Take the free, private [Brake Drill self-check](https://killswitch.aihabits.ai/?utm_source=github&utm_medium=readme&utm_campaign=ai-glasses-stop-authority). Ten questions, about 60 seconds, no email needed.
 
-> **Beta, not certified.** It controls only what is routed through it. Adapter stubs are not tested on physical glasses. See [DISCLAIMER.md](DISCLAIMER.md).
+> **Beta, not certified.** It controls only what is routed through it. Nothing here is tested on physical glasses; the Even Hub adapter is checked against the official simulator only. See [DISCLAIMER.md](DISCLAIMER.md).
 
 ## The three states
 
@@ -164,8 +164,39 @@ A refused command exits with status 2. You can also run `python -m ai_glasses_st
 | Even Realities G2 | Stub, not tested on hardware |
 | MentraOS | Stub, not tested on hardware |
 | Brilliant Labs | Stub, not tested on hardware |
+| Even Hub (Even Realities G2) | Reads the real Even Hub event schema. Checked against the official Even Hub simulator. Not tested on physical glasses |
 
 Each brand stub maps notional input event names to `pause_capture`, `resume_capture`, `hard_stop` or `lift`. Confirm those names against the brand SDK before you rely on them. An unknown event is ignored and logged, never guessed. A stub's `stop_capture()` only records the cutoff request. It does not switch off any hardware.
+
+### Even Hub adapter
+
+The Even Hub adapter reads the event objects that an Even Hub app receives from Even Realities G2 glasses, as defined by `@evenrealities/even_hub_sdk` 0.0.16. The event shapes were checked against `@evenrealities/evenhub-simulator` 0.9.5.
+
+An Even Hub app is JavaScript inside the Even Realities phone app. The Python adapter does not connect to the glasses. The app forwards each event, for example as JSON, and Python applies it:
+
+```python
+from ai_glasses_stop_authority import GlassesStopController
+from ai_glasses_stop_authority.adapters import EvenHubAdapter
+
+g = GlassesStopController("glasses-assistant", stop_owner="Jordan Lee", state_dir=".glasses_stop")
+adapter = EvenHubAdapter()
+
+# Event forwarded by the Even Hub app after a long press on the glasses.
+g.apply_adapter_event(adapter, {"sysEvent": {"eventType": 9}}, by="wearer")
+print(g.state.value)
+```
+
+Default gesture mapping, a proposal and not an Even Realities standard:
+
+| Even Hub event | Result |
+|---|---|
+| Long press starts (`eventType` 9) | Pause capture |
+| Double tap (`eventType` 3) | Hard stop |
+| Single tap, long press release, scroll, menu, audio frames | Ignored and logged |
+
+No glasses gesture resumes capture or lifts a stop. Only the named stop owner can do that, from the app or the phone. A single tap can arrive with no `eventType`, because the value 0 is dropped on the wire. The adapter treats that as a tap and ignores it.
+
+To repeat the simulator check, start the simulator with `--automation-port 9898` and a probe app that logs each `bridge.onEvenHubEvent` event as `PROBE_EVENT <json>`. Then run `EVEN_HUB_SIMULATOR_URL=http://127.0.0.1:9898 python -m pytest -rs`. The simulator is a development tool, not a replacement for hardware testing.
 
 ## Audit log
 
@@ -183,7 +214,7 @@ There is a notional company policy example in [examples/enterprise_policy.py](ex
 ## Limits
 
 - It controls only what is routed through it. A vendor's own firmware, a separate phone app or a cloud service that never calls the gate is outside its reach.
-- Adapter stubs are not tested on physical glasses.
+- Adapter stubs are not tested on physical glasses. The Even Hub adapter is checked against the official simulator only, not on physical glasses.
 - It is beta, not certified. It is not legal or compliance advice, and it does not make an app compliant with any recording or consent law.
 
 See [DISCLAIMER.md](DISCLAIMER.md).

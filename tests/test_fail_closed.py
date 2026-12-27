@@ -9,7 +9,7 @@ from conftest import OWNER, events
 def test_31_unreadable_or_unknown_state_file_is_hard_stop(make):
     a = make("a")
     a.grant_consent("camera", by=OWNER)
-    (a.state_dir / "glasses-state.json").write_text("{not json")
+    (a.state_dir / "glasses-state.json").write_text("{not json", encoding="utf-8")
     assert a.state.value == "HARD_STOP"
     assert not a.check_capture("camera").allowed
     d = a.guard_action("show_cue")
@@ -17,7 +17,7 @@ def test_31_unreadable_or_unknown_state_file_is_hard_stop(make):
     assert "state_unreadable" in events(a)
 
     b = make("b")
-    (b.state_dir / "glasses-state.json").write_text(json.dumps({"state": "PARTY_MODE"}))
+    (b.state_dir / "glasses-state.json").write_text(json.dumps({"state": "PARTY_MODE"}), encoding="utf-8")
     assert b.state.value == "HARD_STOP"
     assert not b.guard_action("show_cue").allowed
 
@@ -28,7 +28,7 @@ def test_31_unreadable_or_unknown_state_file_is_hard_stop(make):
 
 def test_32_unreadable_kill_file_is_hard_stop(g):
     g.grant_consent("camera", by=OWNER)
-    g.stop_authority.kill_file.write_text("{not json")
+    g.stop_authority.kill_file.write_text("{not json", encoding="utf-8")
     assert g.state.value == "HARD_STOP"
     cap = g.check_capture("camera")
     assert not cap.allowed and cap.code == "hard_stop"

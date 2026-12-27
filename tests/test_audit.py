@@ -36,7 +36,7 @@ def test_27_edit_delete_or_reorder_breaks_chain_and_names_line(make):
     for name, change in (("edit", "edit"), ("delete", "delete"), ("reorder", "reorder")):
         g = make(name)
         _busy(g)
-        lines = g.log_path.read_text().splitlines()
+        lines = g.log_path.read_text(encoding="utf-8").splitlines()
         assert len(lines) >= 5
         if change == "edit":
             entry = json.loads(lines[2])
@@ -46,7 +46,7 @@ def test_27_edit_delete_or_reorder_breaks_chain_and_names_line(make):
             del lines[2]
         else:
             lines[2], lines[3] = lines[3], lines[2]
-        g.log_path.write_text("\n".join(lines) + "\n")
+        g.log_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         ok, line, msg = verify(g.log_path)
         assert not ok, change
         assert line is not None and line >= 3, (change, line, msg)
@@ -56,26 +56,30 @@ def _script(name):
     found = shutil.which(name)
     if found:
         return found
-    candidate = Path(sys.executable).parent / name
-    return str(candidate)
+    folder = Path(sys.executable).parent
+    # On Windows the console script is name.exe, and in a venv it sits in Scripts.
+    for candidate in (folder / name, folder / (name + ".exe"), folder / "Scripts" / (name + ".exe")):
+        if candidate.exists():
+            return str(candidate)
+    return str(folder / name)
 
 
 def test_28_both_verify_commands_agree(g, tmp_path):
     _busy(g)
     ours = subprocess.run([_script("ai-glasses-stop"), "verify-log", str(g.log_path)],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8")
     theirs = subprocess.run([_script("stop-authority"), "verify-log", str(g.log_path)],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, encoding="utf-8")
     assert ours.returncode == 0 and theirs.returncode == 0
     assert ours.stdout.strip() == theirs.stdout.strip() == "chain intact"
 
-    lines = g.log_path.read_text().splitlines()
+    lines = g.log_path.read_text(encoding="utf-8").splitlines()
     del lines[1]
-    g.log_path.write_text("\n".join(lines) + "\n")
+    g.log_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     ours = subprocess.run([_script("ai-glasses-stop"), "verify-log", str(g.log_path)],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8")
     theirs = subprocess.run([_script("stop-authority"), "verify-log", str(g.log_path)],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, encoding="utf-8")
     assert ours.returncode != 0 and theirs.returncode != 0
     assert ours.stdout.strip() == theirs.stdout.strip()
 
@@ -85,7 +89,7 @@ def test_29_payload_stored_only_as_hash(g):
     g.grant_consent("camera", by=OWNER)
     g.check_capture("camera", payload={"transcript": secret})
     g.guard_action("show_cue", payload={"transcript": secret})
-    text = g.log_path.read_text()
+    text = g.log_path.read_text(encoding="utf-8")
     assert secret not in text
     capture = [e for e in g.audit.entries() if e["event"] == "capture_decision"][-1]
     assert len(capture["payload_sha256"]) == 64

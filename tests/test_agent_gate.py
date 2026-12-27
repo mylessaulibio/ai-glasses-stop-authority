@@ -30,7 +30,7 @@ def test_22_pause_blocks_capture_action_but_not_cue_and_never_kills(g):
     cue = g.guard_action("show_cue")
     assert cue.allowed and cue.code == "allowed"
     assert g.stop_authority.is_killed() is False
-    assert not g.stop_authority.kill_file.exists() or "\"killed\": true" not in g.stop_authority.kill_file.read_text()
+    assert not g.stop_authority.kill_file.exists() or "\"killed\": true" not in g.stop_authority.kill_file.read_text(encoding="utf-8")
 
 
 def test_23_hard_stop_refuses_every_action_as_stopped(g):

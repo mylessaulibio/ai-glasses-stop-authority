@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-glasses-stop-authority"
-version = "0.1.0"
+version = "0.1.1"
 description = "Stop control, consent gating and agent action cutoff for AI glasses apps. Hard stop, capture pause, consent checks and a tamper-evident local log, built on stop-authority."
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"

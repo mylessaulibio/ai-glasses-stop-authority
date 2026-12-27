@@ -475,7 +475,7 @@ class GlassesStopController:
 
 def load_config(state_dir: str | os.PathLike) -> dict:
     try:
-        data = json.loads((Path(state_dir) / CONFIG_FILE).read_text())
+        data = json.loads((Path(state_dir) / CONFIG_FILE).read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
     except Exception:
         return {}

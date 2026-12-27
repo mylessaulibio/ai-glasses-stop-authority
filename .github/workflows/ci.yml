@@ -12,13 +12,18 @@ permissions:
 
 jobs:
   test:
-    name: tests (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.10", "3.11", "3.12"]
+    env:
+      # Use UTF-8 for Python file and console IO on every OS, including Windows.
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +43,7 @@ jobs:
         run: python -m pytest -v -rs
 
       - name: Demo smoke test
+        shell: bash
         run: |
           ai-glasses-stop demo
           stop-authority verify-log .glasses_stop_demo/glasses-assistant.log.jsonl

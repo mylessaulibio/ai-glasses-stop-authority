@@ -1,0 +1,101 @@
+{
+  "_about": "Events captured from the official Even Hub simulator (@evenrealities/evenhub-simulator 0.9.5) on December 27, 2026. A probe Even Hub app with one text container (isEventCapture 1) logged each event from bridge.onEvenHubEvent. Inputs were sent through the simulator automation API POST /api/input, and the console was read with GET /api/console. Simulator only, not physical glasses.",
+  "sdk": "@evenrealities/even_hub_sdk 0.0.16",
+  "simulator": "@evenrealities/evenhub-simulator 0.9.5",
+  "events": [
+    {
+      "action": "click",
+      "event": {
+        "sysEvent": {
+          "eventSource": 1
+        },
+        "jsonData": {
+          "eventSource": 1
+        }
+      },
+      "expect": null
+    },
+    {
+      "action": "double_click",
+      "event": {
+        "sysEvent": {
+          "eventType": 3,
+          "eventSource": 1
+        },
+        "jsonData": {
+          "eventType": 3,
+          "eventSource": 1
+        }
+      },
+      "expect": "hard_stop"
+    },
+    {
+      "action": "long_press",
+      "event": {
+        "sysEvent": {
+          "eventType": 9
+        },
+        "jsonData": {
+          "eventType": 9
+        }
+      },
+      "expect": "pause_capture"
+    },
+    {
+      "action": "long_press_release",
+      "event": {
+        "sysEvent": {
+          "eventType": 10
+        },
+        "jsonData": {
+          "eventType": 10
+        }
+      },
+      "expect": null
+    },
+    {
+      "action": "up",
+      "event": {
+        "textEvent": {
+          "containerID": 1,
+          "containerName": "probe",
+          "eventType": 1
+        },
+        "jsonData": {
+          "containerID": 1,
+          "containerName": "probe",
+          "eventType": 1
+        }
+      },
+      "expect": null
+    },
+    {
+      "action": "down",
+      "event": {
+        "textEvent": {
+          "containerID": 1,
+          "containerName": "probe",
+          "eventType": 2
+        },
+        "jsonData": {
+          "containerID": 1,
+          "containerName": "probe",
+          "eventType": 2
+        }
+      },
+      "expect": null
+    },
+    {
+      "action": "context_menu",
+      "event": {
+        "sysEvent": {
+          "eventType": 4
+        },
+        "jsonData": {
+          "eventType": 4
+        }
+      },
+      "expect": null
+    }
+  ]
+}
